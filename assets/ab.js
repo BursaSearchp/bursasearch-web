@@ -1,6 +1,6 @@
 (function(){
 var B=window.BSAB||{a:'',id:'w0',hex:'0000'},go=document.documentElement.getAttribute('data-go')||'seo_site';
-var off=false;try{off=localStorage.getItem('bs_noab')==='1'}catch(e){}
+var off=B.id==='off';try{off=off||localStorage.getItem('bs_noab')==='1'}catch(e){}
 if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')off=true;
 if(/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit/i.test(navigator.userAgent||''))off=true;
 var t0=Date.now(),maxs=0,r=document.referrer||'';
@@ -23,5 +23,5 @@ addEventListener('scroll',function(){var h=document.documentElement,p=(h.scrollT
 log('web_view');
 var gone=false;function bye(){if(gone)return;gone=true;log('web_leave',{ms:Date.now()-t0,scroll:Math.round(Math.min(maxs,1)*100)})}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye()});addEventListener('pagehide',bye);
-var o=document.getElementById('abopt');if(o)o.addEventListener('click',function(e){e.preventDefault();try{localStorage.setItem('bs_noab','1')}catch(x){}off=true;o.textContent='Turned off'});
+var o=document.getElementById('abopt');if(o)o.addEventListener('click',function(e){e.preventDefault();try{localStorage.setItem('bs_noab','1');localStorage.removeItem('bs_wid');localStorage.removeItem('bs_v2')}catch(x){}off=true;o.textContent='Turned off'});
 })();
