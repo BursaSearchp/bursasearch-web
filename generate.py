@@ -58,10 +58,13 @@ AB_VARIANTS = [
     ("preview", "the quiz, then a real screenshot of the app + the deadline reminder it gives you"),
 ]
 AB_N = len(AB_VARIANTS)
-AB_HEAD = ("<script>(function(){var N=%d,k='bs_v2',v='',id;try{v=localStorage.getItem(k)||''}catch(e){}"
-           "if(!/^[1-9]$/.test(v)||+v>N){v=String(1+Math.floor(Math.random()*N));try{localStorage.setItem(k,v)}catch(e){}}"
-           "document.documentElement.className+=' pv'+v;try{id=localStorage.getItem('bs_wid')}catch(e){}"
-           "if(!id){id='w'+Math.random().toString(36).slice(2,12);try{localStorage.setItem('bs_wid',id)}catch(e){}}"
+AB_HEAD = ("<script>(function(){var N=%d,k='bs_v2',v='1',id='off',S;"
+           # turned off, or a browser that asks not to be tracked: nothing is stored and no visitor id exists
+           "try{S=localStorage;if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||S.getItem('bs_noab')==='1')"
+           "{S.removeItem('bs_wid');S.removeItem(k)}else{v=S.getItem(k)||'';"
+           "if(!/^[1-9]$/.test(v)||+v>N){v=String(1+Math.floor(Math.random()*N));S.setItem(k,v)}"
+           "id=S.getItem('bs_wid');if(!id){id='w'+Math.random().toString(36).slice(2,12);S.setItem('bs_wid',id)}}}catch(e){}"
+           "document.documentElement.className+=' pv'+v;"
            "window.BSAB={a:'v'+v,id:id,hex:'v'+v}})();</script>") % AB_N
 # The page markup still carries the old per-block classes (.v1b hero, .v3a/.v3b quiz title, .v7a/.v7b bar copy,
 # .v9b row link, .v10a/.v10b fold, .v11b screenshot, .v12b proof line, .v13b deadline, .v14a/.v14b first question,
@@ -875,12 +878,13 @@ def footer_html():
         f'<a href="{APP_STORE_URL}">iPhone app</a>'
         f'<a href="{PLAY_URL}">Android app</a>'
         '<a href="/about/">How we check our data</a>'
+        '<a href="/privacy/">Privacy policy</a>'
         '<a href="https://bursasearchp.github.io/bursasearch-legal/support.html">Support</a></div>'
         '</div>'
         '<p class="fine">Details come from official university and provider pages and can change. '
         'Always check the official page before applying. BursaSearch is not affiliated with any '
         'university; university names and logos belong to their owners. &copy; Bursa Group Ltd.</p>'
-        '<p class="abo">We count anonymous page actions (no cookies, no names) to make this site more useful. '
+        '<p class="abo">We count visits and taps with a random ID (no names, no cookies) to make this site more useful, and delete them after 30 days. '
         '<a href="#" id="abopt">Turn this off</a></p>'
         '</div></footer>'
     )
@@ -1863,7 +1867,7 @@ function result(){gateBox(box,uni);if(window.innerWidth<900)box.scrollIntoView({
 
 AB_JS = r"""(function(){
 var B=window.BSAB||{a:'',id:'w0',hex:'0000'},go=document.documentElement.getAttribute('data-go')||'seo_site';
-var off=false;try{off=localStorage.getItem('bs_noab')==='1'}catch(e){}
+var off=B.id==='off';try{off=off||localStorage.getItem('bs_noab')==='1'}catch(e){}
 if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')off=true;
 if(/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit/i.test(navigator.userAgent||''))off=true;
 var t0=Date.now(),maxs=0,r=document.referrer||'';
@@ -1886,7 +1890,7 @@ addEventListener('scroll',function(){var h=document.documentElement,p=(h.scrollT
 log('web_view');
 var gone=false;function bye(){if(gone)return;gone=true;log('web_leave',{ms:Date.now()-t0,scroll:Math.round(Math.min(maxs,1)*100)})}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye()});addEventListener('pagehide',bye);
-var o=document.getElementById('abopt');if(o)o.addEventListener('click',function(e){e.preventDefault();try{localStorage.setItem('bs_noab','1')}catch(x){}off=true;o.textContent='Turned off'});
+var o=document.getElementById('abopt');if(o)o.addEventListener('click',function(e){e.preventDefault();try{localStorage.setItem('bs_noab','1');localStorage.removeItem('bs_wid');localStorage.removeItem('bs_v2')}catch(x){}off=true;o.textContent='Turned off'});
 })();
 """
 
@@ -4012,7 +4016,8 @@ urls += [f"{SITE_URL}/bursaries/highest-value/" for _ in highest_value_counts]
 urls += uni_subject_urls
 urls += hardship_urls
 urls += answer_urls
-core_urls = list(urls)
+# privacy/index.html is written by AppCode/legal/build_policy.py in the app repo
+core_urls = list(urls) + [f"{SITE_URL}/privacy/"]
 urls += fund_urls
 
 # Homepage: the hand-authored index.html keeps its own layout; generate.py
